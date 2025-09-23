@@ -1,0 +1,61 @@
+name: Copy Docker/GHCR Image
+
+on:
+  workflow_dispatch:   # Manual trigger
+  schedule:
+    - cron: "0 3 * * *"   # Optional: run daily at 03:00 UTC
+
+jobs:
+  sync-image:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      # --- SOURCE REGISTRY LOGIN (if private) ---
+      - name: Log in to Docker Hub (source)
+        if: ${{ secrets.SOURCE_DOCKER_USERNAME != '' }}
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.SOURCE_DOCKER_USERNAME }}
+          password: ${{ secrets.SOURCE_DOCKER_PASSWORD }}
+
+      - name: Log in to GHCR (source)
+        if: ${{ secrets.SOURCE_GHCR_USERNAME != '' }}
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ secrets.SOURCE_GHCR_USERNAME }}
+          password: ${{ secrets.SOURCE_GHCR_PAT }}
+
+      # --- DESTINATION REGISTRY LOGIN ---
+      - name: Log in to Docker Hub (destination)
+        if: ${{ secrets.DEST_DOCKER_USERNAME != '' }}
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DEST_DOCKER_USERNAME }}
+          password: ${{ secrets.DEST_DOCKER_PASSWORD }}
+
+      - name: Log in to GHCR (destination)
+        if: ${{ secrets.DEST_GHCR_USERNAME != '' }}
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ secrets.DEST_GHCR_USERNAME }}
+          password: ${{ secrets.DEST_GHCR_PAT }}
+
+      # --- PULL, TAG, PUSH ---
+      - name: Copy image
+        run: |
+          SRC_IMAGE="${{ secrets.SOURCE_IMAGE }}"   # e.g. nginx:latest or ghcr.io/org/image:tag
+          DEST_IMAGE="${{ secrets.DEST_IMAGE }}"    # e.g. ghcr.io/youruser/nginx:latest
+
+          echo "Pulling $SRC_IMAGE..."
+          docker pull "$SRC_IMAGE"
+
+          echo "Tagging as $DEST_IMAGE..."
+          docker tag "$SRC_IMAGE" "$DEST_IMAGE"
+
+          echo "Pushing to destination..."
+          docker push "$DEST_IMAGE"
