@@ -9,53 +9,62 @@ jobs:
   sync-image:
     runs-on: ubuntu-latest
 
+    env:
+      SOURCE_DOCKER_USERNAME: ${{ secrets.SOURCE_DOCKER_USERNAME }}
+      SOURCE_DOCKER_PASSWORD: ${{ secrets.SOURCE_DOCKER_PASSWORD }}
+      SOURCE_GHCR_USERNAME: ${{ secrets.SOURCE_GHCR_USERNAME }}
+      SOURCE_GHCR_PAT: ${{ secrets.SOURCE_GHCR_PAT }}
+      DEST_DOCKER_USERNAME: ${{ secrets.DEST_DOCKER_USERNAME }}
+      DEST_DOCKER_PASSWORD: ${{ secrets.DEST_DOCKER_PASSWORD }}
+      DEST_GHCR_USERNAME: ${{ secrets.DEST_GHCR_USERNAME }}
+      DEST_GHCR_PAT: ${{ secrets.DEST_GHCR_PAT }}
+      SOURCE_IMAGE: ${{ secrets.SOURCE_IMAGE }}
+      DEST_IMAGE: ${{ secrets.DEST_IMAGE }}
+
     steps:
       - name: Checkout
         uses: actions/checkout@v4
 
-      # --- SOURCE REGISTRY LOGIN (if private) ---
+      # --- SOURCE REGISTRY LOGIN ---
       - name: Log in to Docker Hub (source)
-        if: ${{ secrets.SOURCE_DOCKER_USERNAME != '' }}
+        if: env.SOURCE_DOCKER_USERNAME != ''
         uses: docker/login-action@v3
         with:
-          username: ${{ secrets.SOURCE_DOCKER_USERNAME }}
-          password: ${{ secrets.SOURCE_DOCKER_PASSWORD }}
+          username: ${{ env.SOURCE_DOCKER_USERNAME }}
+          password: ${{ env.SOURCE_DOCKER_PASSWORD }}
 
       - name: Log in to GHCR (source)
-        if: ${{ secrets.SOURCE_GHCR_USERNAME != '' }}
+        if: env.SOURCE_GHCR_USERNAME != ''
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
-          username: ${{ secrets.SOURCE_GHCR_USERNAME }}
-          password: ${{ secrets.SOURCE_GHCR_PAT }}
+          username: ${{ env.SOURCE_GHCR_USERNAME }}
+          password: ${{ env.SOURCE_GHCR_PAT }}
 
       # --- DESTINATION REGISTRY LOGIN ---
       - name: Log in to Docker Hub (destination)
-        if: ${{ secrets.DEST_DOCKER_USERNAME != '' }}
+        if: env.DEST_DOCKER_USERNAME != ''
         uses: docker/login-action@v3
         with:
-          username: ${{ secrets.DEST_DOCKER_USERNAME }}
-          password: ${{ secrets.DEST_DOCKER_PASSWORD }}
+          username: ${{ env.DEST_DOCKER_USERNAME }}
+          password: ${{ env.DEST_DOCKER_PASSWORD }}
 
       - name: Log in to GHCR (destination)
-        if: ${{ secrets.DEST_GHCR_USERNAME != '' }}
+        if: env.DEST_GHCR_USERNAME != ''
         uses: docker/login-action@v3
         with:
           registry: ghcr.io
-          username: ${{ secrets.DEST_GHCR_USERNAME }}
-          password: ${{ secrets.DEST_GHCR_PAT }}
+          username: ${{ env.DEST_GHCR_USERNAME }}
+          password: ${{ env.DEST_GHCR_PAT }}
 
       # --- PULL, TAG, PUSH ---
       - name: Copy image
         run: |
-          SRC_IMAGE="${{ secrets.SOURCE_IMAGE }}"   # e.g. nginx:latest or ghcr.io/org/image:tag
-          DEST_IMAGE="${{ secrets.DEST_IMAGE }}"    # e.g. ghcr.io/youruser/nginx:latest
-
-          echo "Pulling $SRC_IMAGE..."
-          docker pull "$SRC_IMAGE"
+          echo "Pulling $SOURCE_IMAGE..."
+          docker pull "$SOURCE_IMAGE"
 
           echo "Tagging as $DEST_IMAGE..."
-          docker tag "$SRC_IMAGE" "$DEST_IMAGE"
+          docker tag "$SOURCE_IMAGE" "$DEST_IMAGE"
 
           echo "Pushing to destination..."
           docker push "$DEST_IMAGE"
