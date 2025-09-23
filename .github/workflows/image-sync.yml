@@ -2,8 +2,6 @@ name: Copy Docker/GHCR Image
 
 on:
   workflow_dispatch:   # Manual trigger
-  #schedule:
-    #- cron: "0 3 * * *"   # Optional: run daily at 03:00 UTC
 
 jobs:
   sync-image:
@@ -57,14 +55,13 @@ jobs:
           username: ${{ env.DEST_GHCR_USERNAME }}
           password: ${{ env.DEST_GHCR_PAT }}
 
-      # --- PULL, TAG, PUSH ---
-      - name: Copy image
+      # --- COPY MULTI-ARCH MANIFEST ---
+      - name: Enable buildx and copy manifest
         run: |
-          echo "Pulling $SOURCE_IMAGE..."
-          docker pull "$SOURCE_IMAGE"
+          echo "Setting up buildx..."
+          docker buildx create --use
 
-          echo "Tagging as $DEST_IMAGE..."
-          docker tag "$SOURCE_IMAGE" "$DEST_IMAGE"
+          echo "Copying multi-arch manifest from $SOURCE_IMAGE to $DEST_IMAGE..."
+          docker buildx imagetools create --tag "$DEST_IMAGE" "$SOURCE_IMAGE"
 
-          echo "Pushing to destination..."
-          docker push "$DEST_IMAGE"
+          echo "Done. $DEST_IMAGE now mirrors all platforms from $SOURCE_IMAGE."
